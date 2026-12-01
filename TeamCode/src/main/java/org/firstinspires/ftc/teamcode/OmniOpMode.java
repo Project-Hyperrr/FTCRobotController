@@ -50,11 +50,14 @@ public class OmniOpMode extends LinearOpMode {
     private DcMotor frontRightDrive = null;
     private DcMotor backRightDrive = null;
     // Prepare servos
+    private Servo shooter = null;
     private Servo intake = null;
     // Prepare odometry hub
     private GoBildaPinpointDriver OdometryHub = null;
     // Miscellaneous variables
     private double Speed = 1.0;
+    private boolean spinIntake = false;
+    private boolean spinShooter = false;
 
     @Override
     public void runOpMode() {
@@ -65,6 +68,7 @@ public class OmniOpMode extends LinearOpMode {
         backRightDrive = hardwareMap.get(DcMotor.class, "BR");
         // Get Servos from hardware
         intake = hardwareMap.get(Servo.class, "Intake" );
+        shooter = hardwareMap.get(Servo.class, "Shooter"); // TODO: Get configuration name of shooter
         // Get the odometry hub from hardware
         OdometryHub = hardwareMap.get(GoBildaPinpointDriver.class, "Odometry");
         InitOdometry();
@@ -144,14 +148,12 @@ public class OmniOpMode extends LinearOpMode {
             //  SHOOTING LOGIC  \\
 
             // Intake control
-            if (gamepad1.x) {
-                intake.setPosition(intake.getPosition() + 0.2);
-            }
+            if (gamepad1.x) { spinIntake = !spinIntake; }
+            if (spinIntake) { intake.setPosition(intake.getPosition() + 0.2); }
 
-            // The control for shooting
-            if (gamepad1.left_trigger_pressed) {
-                // TODO: Add shooting mechanism
-            }
+            // Shooter control
+            if (gamepad1.left_trigger_pressed) { spinShooter = !spinShooter; }
+            if (spinShooter) { shooter.setPosition(shooter.getPosition() + 0.2); }
 
 
             //  TELEMETRY  \\
@@ -189,5 +191,5 @@ public class OmniOpMode extends LinearOpMode {
 
         OdometryHub.setPosition(new Pose2D(DistanceUnit.CM, 0, 0, AngleUnit.DEGREES, 0));
     }
-    
+
 }
