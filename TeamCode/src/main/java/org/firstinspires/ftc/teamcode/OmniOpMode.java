@@ -156,7 +156,7 @@ public class OmniOpMode extends LinearOpMode {
                 intakeResult = "Powered On";
             }
 
-            if (gamepad1.a) {
+            if (gamepad1.x) {
                 intake.setPower(0);
                 intakeResult = "Powered Off";
             }
