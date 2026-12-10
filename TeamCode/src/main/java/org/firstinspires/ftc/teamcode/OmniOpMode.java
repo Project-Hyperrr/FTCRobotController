@@ -32,6 +32,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -50,14 +51,16 @@ public class OmniOpMode extends LinearOpMode {
     private DcMotor frontRightDrive = null;
     private DcMotor backRightDrive = null;
     // Prepare servos
-    private Servo shooter = null;
-    private Servo intake = null;
+    private CRServo shooter = null;
+    private CRServo intake = null;
     // Prepare odometry hub
     private GoBildaPinpointDriver OdometryHub = null;
     // Miscellaneous variables
     private double Speed = 1.0;
     private boolean spinIntake = false;
     private boolean spinShooter = false;
+    String intakeResult = "Powered Off";
+    String shooterResult = "Powered Off";
 
     @Override
     public void runOpMode() {
@@ -67,8 +70,8 @@ public class OmniOpMode extends LinearOpMode {
         frontRightDrive = hardwareMap.get(DcMotor.class, "FR");
         backRightDrive = hardwareMap.get(DcMotor.class, "BR");
         // Get Servos from hardware
-        intake = hardwareMap.get(Servo.class, "Intake" );
-        shooter = hardwareMap.get(Servo.class, "Shooter"); // TODO: Get configuration name of shooter
+        intake = hardwareMap.get(CRServo.class, "intake" );
+        shooter = hardwareMap.get(CRServo.class, "shooter"); // TODO: Get configuration name of shooter
         // Get the odometry hub from hardware
         OdometryHub = hardwareMap.get(GoBildaPinpointDriver.class, "Odometry");
         InitOdometry();
@@ -148,12 +151,28 @@ public class OmniOpMode extends LinearOpMode {
             //  SHOOTING LOGIC  \\
 
             // Intake control
-            if (gamepad1.x) { spinIntake = !spinIntake; }
-            if (spinIntake) { intake.setPosition(intake.getPosition() + 0.2); }
+            if (gamepad1.x) {
+                intake.setPower(1);
+                intakeResult = "Powered On";
+            }
+
+            if (gamepad1.a) {
+                intake.setPower(0);
+                intakeResult = "Powered Off";
+            }
+            telemetry.addData("Intake", intakeResult);
 
             // Shooter control
-            if (gamepad1.left_trigger_pressed) { spinShooter = !spinShooter; }
-            if (spinShooter) { shooter.setPosition(shooter.getPosition() + 0.2); }
+            if (gamepad1.y) {
+                shooter.setPower(1);
+                shooterResult = "Powered On";
+            }
+
+            if (gamepad1.b) {
+                shooter.setPower(0);
+                shooterResult = "Powered Off";
+            }
+            telemetry.addData("Shooter", shooterResult);
 
 
             //  TELEMETRY  \\
