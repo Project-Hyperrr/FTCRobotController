@@ -40,10 +40,9 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.opencv.PredominantColorProcessor;
 
-import java.util.List;
 import java.util.Locale;
 
-@TeleOp(name = "Autonomous", group = "Auto")
+@com.qualcomm.robotcore.eventloop.opmode.Autonomous(name = "Autonomous", group = "Auto")
 public class Autonomous extends LinearOpMode {
     private static final double BEARING_DEADZONE = 3;
 
@@ -70,10 +69,11 @@ public class Autonomous extends LinearOpMode {
         backRightDrive.setDirection(DcMotor.Direction.FORWARD);
 
         // Get Servos
-        Servo cameraServo = hardwareMap.get(Servo.class, "cameraServo");
-        cameraServo.scaleRange(0.0, 1.0);
-        cameraServo.setPosition(0);
-        cameraServo.getController().pwmEnable(); // Give power to the servo.
+        Servo turret = hardwareMap.get(Servo.class, "turret");
+        turret.scaleRange(0.0, 1.0);
+        turret.setPosition(0.5);
+
+        turret.getController().pwmEnable(); // Give power to the servo.
 
         // Wait until the OpMode is started.
         telemetry.addData("DS preview on/off", "3 dots, Camera Stream");
@@ -129,7 +129,7 @@ public class Autonomous extends LinearOpMode {
                 Positive is left (counterclockwise), negative is right, 0 is centered.
                 */
 
-                double currentPos = cameraServo.getPosition();
+                double currentPos = turret.getPosition();
                 telemetry.addData("currentPos", currentPos);
 
                 // Only correct when the tag is meaningfully off-center, so the servo doesn't twitch on noise.
@@ -139,7 +139,7 @@ public class Autonomous extends LinearOpMode {
                     telemetry.addData("targetPos", targetPos);
 
                     // Keep the position within the servo's 0-1 range.
-                    cameraServo.setPosition(Range.clip(targetPos, 0.0, 1.0));
+                    turret.setPosition(Range.clip(targetPos, 0.0, 1.0));
                 }
 
 
