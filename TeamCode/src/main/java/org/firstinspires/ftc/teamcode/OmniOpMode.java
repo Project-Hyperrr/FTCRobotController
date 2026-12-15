@@ -37,6 +37,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
@@ -44,37 +45,44 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 @TeleOp(name="OmniOpMode", group="OpMode")
 public class OmniOpMode extends LinearOpMode {
 
-    private ElapsedTime runtime = new ElapsedTime();
+    private final ElapsedTime RUNTIME = new ElapsedTime();
+
     // Prepare motors
-    private DcMotor frontLeftDrive = null;
-    private DcMotor backLeftDrive = null;
-    private DcMotor frontRightDrive = null;
-    private DcMotor backRightDrive = null;
+    private DcMotor frontLeftDrive;
+    private DcMotor backLeftDrive;
+    private DcMotor frontRightDrive;
+    private DcMotor backRightDrive;
+
     // Prepare servos
-    private CRServo shooter = null;
-    private CRServo intake = null;
-    // Prepare odometry hub
-    private GoBildaPinpointDriver OdometryHub = null;
+    private CRServo shooter;
+    private CRServo intake;
+    private Servo turret;
+
+    // Prepare Services
+    private PositionService odometry;
+    private CameraService camera;
+
     // Miscellaneous variables
     private double Speed = 1.0;
-    private boolean spinIntake = false;
-    private boolean spinShooter = false;
     String intakeResult = "Powered Off";
     String shooterResult = "Powered Off";
 
     @Override
     public void runOpMode() {
-        // Get the motors from hardware
+        // Get the motors from Configuration
         frontLeftDrive = hardwareMap.get(DcMotor.class, "FL");
         backLeftDrive = hardwareMap.get(DcMotor.class, "BL");
         frontRightDrive = hardwareMap.get(DcMotor.class, "FR");
         backRightDrive = hardwareMap.get(DcMotor.class, "BR");
-        // Get Servos from hardware
+
+        // Get Servos from Configuration
         intake = hardwareMap.get(CRServo.class, "intake" );
-        shooter = hardwareMap.get(CRServo.class, "shooter"); // TODO: Get configuration name of shooter
-        // Get the odometry hub from hardware
-        OdometryHub = hardwareMap.get(GoBildaPinpointDriver.class, "Odometry");
-        InitOdometry();
+        shooter = hardwareMap.get(CRServo.class, "shooter");
+        turret = hardwareMap.get(Servo.class, "turret");
+
+        // Get Position and Camera Service classes.
+        odometry = new PositionService(hardwareMap.get(GoBildaPinpointDriver.class, "Odometry"), frontLeftDrive, frontRightDrive, backLeftDrive, backRightDrive);
+        CameraService camera = new CameraService(hardwareMap.get(WebcamName.class, "Webcam 1"), telemetry);
 
         // Set the direction of the motors
         frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -87,13 +95,12 @@ public class OmniOpMode extends LinearOpMode {
         telemetry.update();
 
         waitForStart();
-        runtime.reset();
+        RUNTIME.reset();
 
         while (opModeIsActive()) {
             double max;
 
-            // Update Odometry
-            OdometryHub.update();
+            Pose2D currentPosition = odometry.getPosition();
 
             //  MOVEMENT LOGIC  \\
 
@@ -147,16 +154,13 @@ public class OmniOpMode extends LinearOpMode {
             backLeftDrive.setPower(backLeftPower);
             backRightDrive.setPower(backRightPower);
 
-
             //  SHOOTING LOGIC  \\
 
             // Intake control
             if (gamepad1.x) {
                 intake.setPower(1);
                 intakeResult = "Powered On";
-            }
-
-            if (gamepad1.a) {
+            } else if (gamepad1.a) {
                 intake.setPower(0);
                 intakeResult = "Powered Off";
             }
@@ -166,9 +170,7 @@ public class OmniOpMode extends LinearOpMode {
             if (gamepad1.y) {
                 shooter.setPower(1);
                 shooterResult = "Powered On";
-            }
-
-            if (gamepad1.b) {
+            } else if (gamepad1.b) {
                 shooter.setPower(0);
                 shooterResult = "Powered Off";
             }
@@ -178,37 +180,16 @@ public class OmniOpMode extends LinearOpMode {
             //  TELEMETRY  \\
 
             // Show the elapsed game time and wheel power.
-            telemetry.addData("Status", "Run Time: " + runtime.toString());
+            telemetry.addData("Status", "Run Time: " + RUNTIME.toString());
             telemetry.addData("Speed Multiplier", Speed);
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
             telemetry.addData("Back  left/Right", "%4.2f, %4.2f", backLeftPower, backRightPower);
             // Show odometry data
-            Pose2D pose2D = OdometryHub.getPosition();
-            telemetry.addData("X coordinate (IN)", pose2D.getX(DistanceUnit.CM));
-            telemetry.addData("Y coordinate (IN)", pose2D.getY(DistanceUnit.CM));
-            telemetry.addData("Heading angle (DEGREES)", pose2D.getHeading(AngleUnit.DEGREES));
-
+            telemetry.addData("X coordinate (CM)", currentPosition.getX(DistanceUnit.CM));
+            telemetry.addData("Y coordinate (CM)", currentPosition.getY(DistanceUnit.CM));
+            telemetry.addData("Heading angle (DEGREES)", currentPosition.getHeading(AngleUnit.DEGREES));
+            // Send the telemetry to the driver station
             telemetry.update();
         }
     }
-
-    public void InitOdometry() {
-        // Distance of Odometry Pods from actual center position
-        OdometryHub.setOffsets(0, -0, DistanceUnit.MM);
-
-        // We use SwingArm pods.
-        OdometryHub.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD);
-
-        // Set the direction of the X and Y pod.
-        // X increase when moving forward. Y (strafe) pod should increase when moving left.
-
-        OdometryHub.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD);
-
-        // Recalibration position and IMU to start at (0,0)
-        OdometryHub.resetPosAndIMU();
-
-        OdometryHub.setPosition(new Pose2D(DistanceUnit.CM, 0, 0, AngleUnit.DEGREES, 0));
-    }
-
 }
